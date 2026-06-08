@@ -64,8 +64,10 @@
 
   --surface: oklch(0.11 0 0);
   --surface-2: oklch(0.16 0 0);
-  --neon: oklch(0.92 0.2 115);          /* electric lime/yellow */
+  /* FamPay-style bright sunshine yellow #FFC107 */
+  --neon: oklch(0.84 0.17 85);
   --neon-foreground: oklch(0.12 0 0);
+  --ring: oklch(0.84 0.17 85);
 }
 
 @layer base {
