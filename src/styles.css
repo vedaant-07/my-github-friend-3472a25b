@@ -64,8 +64,10 @@
 
   --surface: oklch(0.11 0 0);
   --surface-2: oklch(0.16 0 0);
-  --neon: oklch(0.92 0.2 115);          /* electric lime/yellow */
+  /* FamPay-style bright sunshine yellow #FFC107 */
+  --neon: oklch(0.84 0.17 85);
   --neon-foreground: oklch(0.12 0 0);
+  --ring: oklch(0.84 0.17 85);
 }
 
 @layer base {
@@ -76,6 +78,35 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
+  body { position: relative; overflow-x: hidden; }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: -20%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(40% 35% at 18% 22%, oklch(0.84 0.17 85 / 0.45), transparent 70%),
+      radial-gradient(38% 32% at 82% 18%, oklch(0.78 0.18 45 / 0.4), transparent 72%),
+      radial-gradient(45% 38% at 78% 82%, oklch(0.78 0.16 165 / 0.4), transparent 72%),
+      radial-gradient(42% 36% at 22% 80%, oklch(0.68 0.17 220 / 0.45), transparent 72%);
+    filter: blur(80px) saturate(125%);
+    animation: aurora-drift 18s ease-in-out infinite alternate;
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 0%, oklch(0.08 0 0 / 0.55) 70%, oklch(0.08 0 0 / 0.85) 100%);
+  }
+}
+
+@keyframes aurora-drift {
+  0%   { transform: translate3d(0,0,0) scale(1); }
+  50%  { transform: translate3d(2%, -3%, 0) scale(1.08); }
+  100% { transform: translate3d(-3%, 2%, 0) scale(1.05); }
 }
 
 @font-face {
