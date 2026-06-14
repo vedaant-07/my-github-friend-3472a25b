@@ -74,9 +74,10 @@ const data = {
     { id: "protein", title: "Protein goal", value: 300, icon: Zap },
   ],
   plans: [
-    { id: "starter", name: "Starter", price: 199, badge: "Start" },
-    { id: "pro", name: "Pro Beast", price: 399, badge: "Popular" },
-    { id: "elite", name: "Elite", price: 999, badge: "Elite" },
+    { id: "pro", name: "Pro Monthly", price: 299, badge: "Start", planKey: "pro" as const },
+    { id: "premium", name: "Premium Monthly", price: 499, badge: "Popular", planKey: "premium" as const },
+    { id: "quarterly", name: "Quarterly Premium", price: 2599, badge: "Save", planKey: "quarterly" as const },
+    { id: "annual", name: "Annual Premium", price: 4999, badge: "Best Value", planKey: "annual" as const },
   ],
   members: [{ id: "m1", name: "Aarav S.", plan: "Pro Beast", progress: 82, status: "Active", commission: 100 }],
   payments: [{ id: "SF-1007", user: "Aarav S.", amount: 399, commission: 100, status: "Pending" }],
@@ -581,29 +582,78 @@ function RewardsPage() {
 
       <div className="px-5">
         <SectionTitle>Membership plans</SectionTitle>
-        <div className="space-y-2">
-          {data.plans.map((p) => (
+        <UpgradePlans />
+      </div>
+    </section>
+  );
+}
+
+function UpgradePlans() {
+  const { profile, setProfile } = useSe7en();
+  const [pending, setPending] = useState<null | typeof data.plans[number]>(null);
+
+  function activate() {
+    if (!pending || !profile) return;
+    setProfile({ ...profile, plan: pending.planKey });
+    setPending(null);
+  }
+
+  return (
+    <>
+      <div className="space-y-2">
+        {data.plans.map((p) => {
+          const active = profile?.plan === p.planKey;
+          return (
             <div key={p.id} className="flex items-center justify-between rounded-2xl bg-[var(--surface-2)] p-4">
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-semibold">{p.name}</span>
                   <span className="rounded-full bg-[var(--neon)]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--neon)]">
-                    {p.badge}
+                    {active ? "Active" : p.badge}
                   </span>
                 </div>
                 <div className="text-xs text-muted-foreground">
                   Owner commission ₹{Math.round(p.price * 0.25)}
                 </div>
               </div>
-              <div className="text-right">
-                <div className="font-display text-xl font-bold">₹{p.price}</div>
-                <div className="text-[10px] text-muted-foreground">per month</div>
+              <div className="flex items-center gap-3">
+                <div className="text-right">
+                  <div className="font-display text-xl font-bold">₹{p.price}</div>
+                  <div className="text-[10px] text-muted-foreground">{p.id === "annual" ? "per year" : p.id === "quarterly" ? "per 3 mo" : "per month"}</div>
+                </div>
+                <button
+                  onClick={() => setPending(p)}
+                  disabled={active}
+                  className="rounded-full bg-[var(--neon)] px-3 py-1.5 text-xs font-bold text-[var(--neon-foreground)] disabled:opacity-40"
+                >
+                  {active ? "Owned" : "Upgrade"}
+                </button>
               </div>
             </div>
-          ))}
-        </div>
+          );
+        })}
       </div>
-    </section>
+
+      {pending && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm" onClick={() => setPending(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="mx-auto w-full max-w-[440px] rounded-t-3xl bg-[var(--surface-2)] p-6 pb-8">
+            <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-white/10" />
+            <div className="text-[11px] uppercase tracking-widest text-[var(--neon)]">Razorpay checkout</div>
+            <div className="mt-1 font-display text-2xl font-bold">{pending.name}</div>
+            <div className="mt-1 text-sm text-muted-foreground">
+              ₹{pending.price} · Owner commission ₹{Math.round(pending.price * 0.25)}
+            </div>
+            <div className="mt-4 rounded-2xl bg-black/40 p-4 text-xs text-muted-foreground">
+              Live Razorpay payments need backend keys. Tap <span className="text-[var(--neon)]">Activate</span> below to simulate a successful payment and unlock this plan for testing.
+            </div>
+            <button onClick={activate} className="mt-4 w-full rounded-2xl bg-[var(--neon)] py-3 font-display text-base font-bold text-[var(--neon-foreground)]">
+              Activate plan
+            </button>
+            <button onClick={() => setPending(null)} className="mt-2 w-full py-2 text-sm text-muted-foreground">Cancel</button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
