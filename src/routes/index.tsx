@@ -161,7 +161,7 @@ function HomePage({ setTab }: { setTab: (t: Tab) => void }) {
   ];
 
   return (
-    <section className="pb-32">
+      <section className="pb-20">
       <Top />
 
       <div className="mt-5 px-5">
@@ -273,7 +273,7 @@ function GuidePage() {
   const current = data.exercises.find((e) => e.id === activeId) ?? data.exercises[0];
 
   return (
-    <section className="pb-32">
+    <section className="pb-20">
       <div className="px-5 pt-6">
         <h2 className="font-display text-3xl font-bold tracking-tight">Workout Guide</h2>
         <p className="text-sm text-muted-foreground">Form, sets and tempo — done right.</p>
@@ -372,7 +372,7 @@ function FoodPage() {
   const [meal, setMeal] = useState(data.foods[0]);
   const pct = Math.round((data.user.caloriesLogged / data.user.calorieGoal) * 100);
   return (
-    <section className="pb-32">
+    <section className="pb-20">
       <div className="px-5 pt-6">
         <h2 className="font-display text-3xl font-bold tracking-tight">Calories</h2>
         <p className="text-sm text-muted-foreground">Snap food. Track macros.</p>
@@ -450,7 +450,7 @@ function TrainerPage() {
   }
 
   return (
-    <section className="flex h-[calc(100dvh-88px)] flex-col">
+    <section className="flex h-[calc(100dvh-64px)] flex-col pb-20">
       <div className="px-5 pt-6">
         <h2 className="font-display text-3xl font-bold tracking-tight">AI Trainer</h2>
         <p className="text-sm text-muted-foreground">Your 24/7 coach in the pocket.</p>
@@ -473,7 +473,7 @@ function TrainerPage() {
         ))}
       </div>
 
-      <div className="sticky bottom-24 mx-5 mb-3 flex items-center gap-2 rounded-full bg-[var(--surface-2)] p-1.5 pl-4">
+      <div className="sticky bottom-16 mx-5 mb-3 flex items-center gap-2 rounded-full bg-[var(--surface-2)] p-1.5 pl-4">
         <Sparkles className="h-4 w-4 text-[var(--neon)]" />
         <input
           value={msg}
@@ -495,7 +495,7 @@ function TrainerPage() {
 
 function RewardsPage() {
   return (
-    <section className="pb-32">
+    <section className="pb-20">
       <div className="px-5 pt-6">
         <h2 className="font-display text-3xl font-bold tracking-tight">Rewards</h2>
         <p className="text-sm text-muted-foreground">Earn coins. Unlock perks.</p>
@@ -569,7 +569,7 @@ function OwnerPage() {
   const revenue = data.payments.reduce((s, p) => s + p.amount, 0);
   const commission = data.payments.reduce((s, p) => s + p.commission, 0);
   return (
-    <section className="pb-32">
+    <section className="pb-20">
       <div className="px-5 pt-6">
         <h2 className="font-display text-3xl font-bold tracking-tight">Gym Owner</h2>
         <p className="text-sm text-muted-foreground">Members, payments, 25% commission.</p>
