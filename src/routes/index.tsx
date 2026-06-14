@@ -1,5 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
+import { askTrainer } from "@/lib/trainer.functions";
+import { Se7enProvider, useSe7en } from "@/lib/se7en-store";
+import { Onboarding } from "@/components/se7en/Onboarding";
 import {
   Home as HomeIcon,
   Dumbbell,
@@ -434,25 +438,57 @@ function FoodPage() {
 }
 
 function TrainerPage() {
+  const { profile, consumeAiQuestion, remainingQuestions } = useSe7en();
+  const ask = useServerFn(askTrainer);
   const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
   const [chat, setChat] = useState<{ role: "bot" | "me"; text: string }[]>([
-    { role: "bot", text: "Hey Vedant 👋 Ask me about workouts, diet, form or recovery." },
+    { role: "bot", text: `Hey ${profile?.name ?? "champ"} 👋 Ask me about workouts, form, diet, or recovery.` },
   ]);
 
-  function send() {
-    if (!msg.trim()) return;
+  async function send() {
     const user = msg.trim();
+    if (!user || busy) return;
+    if (!consumeAiQuestion()) {
+      setChat((c) => [...c, { role: "bot", text: "You've used your 3 free questions today. Upgrade to Pro for unlimited coaching." }]);
+      return;
+    }
     setChat((c) => [...c, { role: "me", text: user }]);
     setMsg("");
-    setTimeout(() => {
-      setChat((c) => [...c, { role: "bot", text: "Track your sets, hit protein at 1.8g/kg and prioritize recovery — that's the play." }]);
-    }, 600);
+    setBusy(true);
+    try {
+      const history = chat
+        .filter((m) => m.role === "me" || m.role === "bot")
+        .map((m) => ({ role: m.role === "me" ? ("user" as const) : ("assistant" as const), content: m.text }));
+      const { reply } = await ask({
+        data: {
+          message: user,
+          history,
+          context: {
+            name: profile?.name,
+            goal: profile?.goal,
+            level: profile?.level,
+            gymName: profile?.gymName,
+          },
+        },
+      });
+      setChat((c) => [...c, { role: "bot", text: reply }]);
+    } catch (e: any) {
+      setChat((c) => [...c, { role: "bot", text: e?.message || "Couldn't reach trainer. Try again." }]);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <section className="flex h-[calc(100dvh-64px)] flex-col pb-20">
       <div className="px-5 pt-6">
-        <h2 className="font-display text-3xl font-bold tracking-tight">AI Trainer</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-3xl font-bold tracking-tight">AI Trainer</h2>
+          <span className="rounded-full bg-[var(--surface-2)] px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-[var(--neon)]">
+            {profile?.plan && profile.plan !== "free" ? "Unlimited" : `${remainingQuestions}/3 left`}
+          </span>
+        </div>
         <p className="text-sm text-muted-foreground">Your 24/7 coach in the pocket.</p>
       </div>
 
@@ -461,7 +497,7 @@ function TrainerPage() {
           <div key={i} className={m.role === "me" ? "flex justify-end" : "flex justify-start"}>
             <div
               className={
-                "max-w-[80%] rounded-2xl px-4 py-2.5 text-sm " +
+                "max-w-[80%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm " +
                 (m.role === "me"
                   ? "rounded-br-md bg-[var(--neon)] text-[var(--neon-foreground)]"
                   : "rounded-bl-md bg-[var(--surface-2)] text-foreground")
@@ -471,6 +507,11 @@ function TrainerPage() {
             </div>
           </div>
         ))}
+        {busy && (
+          <div className="flex justify-start">
+            <div className="rounded-2xl rounded-bl-md bg-[var(--surface-2)] px-4 py-2.5 text-sm text-muted-foreground">…</div>
+          </div>
+        )}
       </div>
 
       <div className="sticky bottom-16 mx-5 mb-3 flex items-center gap-2 rounded-full bg-[var(--surface-2)] p-1.5 pl-4">
@@ -484,7 +525,8 @@ function TrainerPage() {
         />
         <button
           onClick={send}
-          className="grid h-9 w-9 place-items-center rounded-full bg-[var(--neon)] text-[var(--neon-foreground)]"
+          disabled={busy}
+          className="grid h-9 w-9 place-items-center rounded-full bg-[var(--neon)] text-[var(--neon-foreground)] disabled:opacity-50"
         >
           <Send className="h-4 w-4" />
         </button>
