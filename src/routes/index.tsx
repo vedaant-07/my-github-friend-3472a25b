@@ -1,5 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
+import { askTrainer } from "@/lib/trainer.functions";
+import { Se7enProvider, useSe7en } from "@/lib/se7en-store";
+import { Onboarding } from "@/components/se7en/Onboarding";
 import {
   Home as HomeIcon,
   Dumbbell,
@@ -70,9 +74,10 @@ const data = {
     { id: "protein", title: "Protein goal", value: 300, icon: Zap },
   ],
   plans: [
-    { id: "starter", name: "Starter", price: 199, badge: "Start" },
-    { id: "pro", name: "Pro Beast", price: 399, badge: "Popular" },
-    { id: "elite", name: "Elite", price: 999, badge: "Elite" },
+    { id: "pro", name: "Pro Monthly", price: 299, badge: "Start", planKey: "pro" as const },
+    { id: "premium", name: "Premium Monthly", price: 499, badge: "Popular", planKey: "premium" as const },
+    { id: "quarterly", name: "Quarterly Premium", price: 2599, badge: "Save", planKey: "quarterly" as const },
+    { id: "annual", name: "Annual Premium", price: 4999, badge: "Best Value", planKey: "annual" as const },
   ],
   members: [{ id: "m1", name: "Aarav S.", plan: "Pro Beast", progress: 82, status: "Active", commission: 100 }],
   payments: [{ id: "SF-1007", user: "Aarav S.", amount: 399, commission: 100, status: "Pending" }],
@@ -434,25 +439,57 @@ function FoodPage() {
 }
 
 function TrainerPage() {
+  const { profile, consumeAiQuestion, remainingQuestions } = useSe7en();
+  const ask = useServerFn(askTrainer);
   const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
   const [chat, setChat] = useState<{ role: "bot" | "me"; text: string }[]>([
-    { role: "bot", text: "Hey Vedant 👋 Ask me about workouts, diet, form or recovery." },
+    { role: "bot", text: `Hey ${profile?.name ?? "champ"} 👋 Ask me about workouts, form, diet, or recovery.` },
   ]);
 
-  function send() {
-    if (!msg.trim()) return;
+  async function send() {
     const user = msg.trim();
+    if (!user || busy) return;
+    if (!consumeAiQuestion()) {
+      setChat((c) => [...c, { role: "bot", text: "You've used your 3 free questions today. Upgrade to Pro for unlimited coaching." }]);
+      return;
+    }
     setChat((c) => [...c, { role: "me", text: user }]);
     setMsg("");
-    setTimeout(() => {
-      setChat((c) => [...c, { role: "bot", text: "Track your sets, hit protein at 1.8g/kg and prioritize recovery — that's the play." }]);
-    }, 600);
+    setBusy(true);
+    try {
+      const history = chat
+        .filter((m) => m.role === "me" || m.role === "bot")
+        .map((m) => ({ role: m.role === "me" ? ("user" as const) : ("assistant" as const), content: m.text }));
+      const { reply } = await ask({
+        data: {
+          message: user,
+          history,
+          context: {
+            name: profile?.name,
+            goal: profile?.goal,
+            level: profile?.level,
+            gymName: profile?.gymName,
+          },
+        },
+      });
+      setChat((c) => [...c, { role: "bot", text: reply }]);
+    } catch (e: any) {
+      setChat((c) => [...c, { role: "bot", text: e?.message || "Couldn't reach trainer. Try again." }]);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <section className="flex h-[calc(100dvh-64px)] flex-col pb-20">
       <div className="px-5 pt-6">
-        <h2 className="font-display text-3xl font-bold tracking-tight">AI Trainer</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-3xl font-bold tracking-tight">AI Trainer</h2>
+          <span className="rounded-full bg-[var(--surface-2)] px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-[var(--neon)]">
+            {profile?.plan && profile.plan !== "free" ? "Unlimited" : `${remainingQuestions}/3 left`}
+          </span>
+        </div>
         <p className="text-sm text-muted-foreground">Your 24/7 coach in the pocket.</p>
       </div>
 
@@ -461,7 +498,7 @@ function TrainerPage() {
           <div key={i} className={m.role === "me" ? "flex justify-end" : "flex justify-start"}>
             <div
               className={
-                "max-w-[80%] rounded-2xl px-4 py-2.5 text-sm " +
+                "max-w-[80%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm " +
                 (m.role === "me"
                   ? "rounded-br-md bg-[var(--neon)] text-[var(--neon-foreground)]"
                   : "rounded-bl-md bg-[var(--surface-2)] text-foreground")
@@ -471,6 +508,11 @@ function TrainerPage() {
             </div>
           </div>
         ))}
+        {busy && (
+          <div className="flex justify-start">
+            <div className="rounded-2xl rounded-bl-md bg-[var(--surface-2)] px-4 py-2.5 text-sm text-muted-foreground">…</div>
+          </div>
+        )}
       </div>
 
       <div className="sticky bottom-16 mx-5 mb-3 flex items-center gap-2 rounded-full bg-[var(--surface-2)] p-1.5 pl-4">
@@ -484,7 +526,8 @@ function TrainerPage() {
         />
         <button
           onClick={send}
-          className="grid h-9 w-9 place-items-center rounded-full bg-[var(--neon)] text-[var(--neon-foreground)]"
+          disabled={busy}
+          className="grid h-9 w-9 place-items-center rounded-full bg-[var(--neon)] text-[var(--neon-foreground)] disabled:opacity-50"
         >
           <Send className="h-4 w-4" />
         </button>
@@ -539,39 +582,91 @@ function RewardsPage() {
 
       <div className="px-5">
         <SectionTitle>Membership plans</SectionTitle>
-        <div className="space-y-2">
-          {data.plans.map((p) => (
+        <UpgradePlans />
+      </div>
+    </section>
+  );
+}
+
+function UpgradePlans() {
+  const { profile, setProfile } = useSe7en();
+  const [pending, setPending] = useState<null | typeof data.plans[number]>(null);
+
+  function activate() {
+    if (!pending || !profile) return;
+    setProfile({ ...profile, plan: pending.planKey });
+    setPending(null);
+  }
+
+  return (
+    <>
+      <div className="space-y-2">
+        {data.plans.map((p) => {
+          const active = profile?.plan === p.planKey;
+          return (
             <div key={p.id} className="flex items-center justify-between rounded-2xl bg-[var(--surface-2)] p-4">
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-semibold">{p.name}</span>
                   <span className="rounded-full bg-[var(--neon)]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--neon)]">
-                    {p.badge}
+                    {active ? "Active" : p.badge}
                   </span>
                 </div>
                 <div className="text-xs text-muted-foreground">
                   Owner commission ₹{Math.round(p.price * 0.25)}
                 </div>
               </div>
-              <div className="text-right">
-                <div className="font-display text-xl font-bold">₹{p.price}</div>
-                <div className="text-[10px] text-muted-foreground">per month</div>
+              <div className="flex items-center gap-3">
+                <div className="text-right">
+                  <div className="font-display text-xl font-bold">₹{p.price}</div>
+                  <div className="text-[10px] text-muted-foreground">{p.id === "annual" ? "per year" : p.id === "quarterly" ? "per 3 mo" : "per month"}</div>
+                </div>
+                <button
+                  onClick={() => setPending(p)}
+                  disabled={active}
+                  className="rounded-full bg-[var(--neon)] px-3 py-1.5 text-xs font-bold text-[var(--neon-foreground)] disabled:opacity-40"
+                >
+                  {active ? "Owned" : "Upgrade"}
+                </button>
               </div>
             </div>
-          ))}
-        </div>
+          );
+        })}
       </div>
-    </section>
+
+      {pending && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm" onClick={() => setPending(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="mx-auto w-full max-w-[440px] rounded-t-3xl bg-[var(--surface-2)] p-6 pb-8">
+            <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-white/10" />
+            <div className="text-[11px] uppercase tracking-widest text-[var(--neon)]">Razorpay checkout</div>
+            <div className="mt-1 font-display text-2xl font-bold">{pending.name}</div>
+            <div className="mt-1 text-sm text-muted-foreground">
+              ₹{pending.price} · Owner commission ₹{Math.round(pending.price * 0.25)}
+            </div>
+            <div className="mt-4 rounded-2xl bg-black/40 p-4 text-xs text-muted-foreground">
+              Live Razorpay payments need backend keys. Tap <span className="text-[var(--neon)]">Activate</span> below to simulate a successful payment and unlock this plan for testing.
+            </div>
+            <button onClick={activate} className="mt-4 w-full rounded-2xl bg-[var(--neon)] py-3 font-display text-base font-bold text-[var(--neon-foreground)]">
+              Activate plan
+            </button>
+            <button onClick={() => setPending(null)} className="mt-2 w-full py-2 text-sm text-muted-foreground">Cancel</button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
 function OwnerPage() {
+  const { profile } = useSe7en();
   const revenue = data.payments.reduce((s, p) => s + p.amount, 0);
   const commission = data.payments.reduce((s, p) => s + p.commission, 0);
+  const code = profile?.ownerGymCode || "GYM25";
+  const gymName = profile?.ownerGymName || "Your Gym";
   return (
     <section className="pb-20">
       <div className="px-5 pt-6">
-        <h2 className="font-display text-3xl font-bold tracking-tight">Gym Owner</h2>
+        <h2 className="font-display text-3xl font-bold tracking-tight">{gymName}</h2>
         <p className="text-sm text-muted-foreground">Members, payments, 25% commission.</p>
       </div>
 
@@ -580,8 +675,8 @@ function OwnerPage() {
           <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-[var(--neon)]/20 blur-3xl" />
           <div className="relative flex items-start justify-between">
             <div>
-              <div className="text-[11px] uppercase tracking-widest text-[var(--neon)]">Referral code</div>
-              <div className="mt-1 font-display text-4xl font-bold tracking-tight">GYM25</div>
+              <div className="text-[11px] uppercase tracking-widest text-[var(--neon)]">Gym code</div>
+              <div className="mt-1 font-display text-4xl font-bold tracking-tight">{code}</div>
               <p className="mt-1 text-xs text-muted-foreground">Share to onboard members instantly.</p>
             </div>
             <button className="grid h-14 w-14 place-items-center rounded-2xl bg-black">
@@ -648,11 +743,62 @@ const tabs: { id: Tab; label: string; icon: typeof HomeIcon }[] = [
   { id: "owner", label: "Owner", icon: Building2 },
 ];
 
-function BottomNav({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
+
+// ------------------------- root -------------------------
+function Index() {
+  return (
+    <Se7enProvider>
+      <Shell />
+    </Se7enProvider>
+  );
+}
+
+function Shell() {
+  const { ready, profile } = useSe7en();
+  const [tab, setTab] = useState<Tab>("home");
+
+  if (!ready) {
+    return <main className="min-h-dvh bg-background" />;
+  }
+  if (!profile) {
+    return <Onboarding />;
+  }
+
+  // Owners land on the owner dashboard; members get the full member shell.
+  const isOwner = profile.role === "owner";
+  
+  const activeTab = isOwner ? "owner" : tab;
+
+  const pages: Record<Tab, React.ReactNode> = {
+    home: <HomePage setTab={setTab} />,
+    guide: <GuidePage />,
+    food: <FoodPage />,
+    trainer: <TrainerPage />,
+    rewards: <RewardsPage />,
+    owner: <OwnerPage />,
+  };
+
+  const visibleTabs = isOwner
+    ? tabs.filter((t) => t.id === "owner" || t.id === "rewards" || t.id === "trainer")
+    : tabs.filter((t) => t.id !== "owner");
+
+  return (
+    <main className="min-h-dvh bg-background">
+      <div className="mx-auto min-h-dvh max-w-[440px] bg-background">
+        {pages[activeTab]}
+        <BottomNavCustom tabs={visibleTabs} tab={activeTab} setTab={setTab} />
+      </div>
+    </main>
+  );
+}
+
+function BottomNavCustom({
+  tabs: items, tab, setTab,
+}: { tabs: typeof tabs; tab: Tab; setTab: (t: Tab) => void }) {
   return (
     <nav className="fixed bottom-0 left-0 right-0 border-t border-white/10 bg-black/90 backdrop-blur-xl">
       <div className="mx-auto flex max-w-[440px] items-center justify-between px-2 py-2">
-        {tabs.map(({ id, label, icon: Icon }) => {
+        {items.map(({ id, label, icon: Icon }) => {
           const active = tab === id;
           return (
             <button
@@ -670,26 +816,5 @@ function BottomNav({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
         })}
       </div>
     </nav>
-  );
-}
-
-// ------------------------- root -------------------------
-function Index() {
-  const [tab, setTab] = useState<Tab>("home");
-  const pages: Record<Tab, React.ReactNode> = {
-    home: <HomePage setTab={setTab} />,
-    guide: <GuidePage />,
-    food: <FoodPage />,
-    trainer: <TrainerPage />,
-    rewards: <RewardsPage />,
-    owner: <OwnerPage />,
-  };
-  return (
-    <main className="min-h-dvh bg-background">
-      <div className="mx-auto min-h-dvh max-w-[440px] bg-background">
-        {pages[tab]}
-        <BottomNav tab={tab} setTab={setTab} />
-      </div>
-    </main>
   );
 }
