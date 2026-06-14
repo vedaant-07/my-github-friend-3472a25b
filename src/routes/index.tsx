@@ -743,30 +743,6 @@ const tabs: { id: Tab; label: string; icon: typeof HomeIcon }[] = [
   { id: "owner", label: "Owner", icon: Building2 },
 ];
 
-function BottomNav({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
-  return (
-    <nav className="fixed bottom-0 left-0 right-0 border-t border-white/10 bg-black/90 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-[440px] items-center justify-between px-2 py-2">
-        {tabs.map(({ id, label, icon: Icon }) => {
-          const active = tab === id;
-          return (
-            <button
-              key={id}
-              onClick={() => setTab(id)}
-              className={
-                "flex flex-1 flex-col items-center gap-0.5 rounded-full py-1.5 text-[10px] font-medium transition " +
-                (active ? "text-[var(--neon)]" : "text-muted-foreground hover:text-foreground")
-              }
-            >
-              <Icon className="h-5 w-5" />
-              {label}
-            </button>
-          );
-        })}
-      </div>
-    </nav>
-  );
-}
 
 // ------------------------- root -------------------------
 function Index() {
