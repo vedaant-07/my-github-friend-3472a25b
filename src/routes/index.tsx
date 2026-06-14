@@ -650,8 +650,8 @@ const tabs: { id: Tab; label: string; icon: typeof HomeIcon }[] = [
 
 function BottomNav({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
   return (
-    <nav className="fixed inset-x-0 bottom-3 z-50 mx-auto w-full max-w-[440px] px-3">
-      <div className="flex items-center justify-between rounded-full border border-white/10 bg-black/70 px-2 py-2 backdrop-blur-xl">
+    <nav className="fixed bottom-0 left-0 right-0 border-t border-white/10 bg-black/90 backdrop-blur-xl">
+      <div className="mx-auto flex max-w-[440px] items-center justify-between px-2 py-2">
         {tabs.map(({ id, label, icon: Icon }) => {
           const active = tab === id;
           return (
@@ -660,10 +660,10 @@ function BottomNav({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
               onClick={() => setTab(id)}
               className={
                 "flex flex-1 flex-col items-center gap-0.5 rounded-full py-1.5 text-[10px] font-medium transition " +
-                (active ? "bg-[var(--neon)] text-[var(--neon-foreground)]" : "text-muted-foreground")
+                (active ? "text-[var(--neon)]" : "text-muted-foreground hover:text-foreground")
               }
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-5 w-5" />
               {label}
             </button>
           );
