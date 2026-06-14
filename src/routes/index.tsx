@@ -161,7 +161,7 @@ function HomePage({ setTab }: { setTab: (t: Tab) => void }) {
   ];
 
   return (
-    <section className="pb-32">
+      <section className="pb-20">
       <Top />
 
       <div className="mt-5 px-5">
@@ -273,7 +273,7 @@ function GuidePage() {
   const current = data.exercises.find((e) => e.id === activeId) ?? data.exercises[0];
 
   return (
-    <section className="pb-32">
+    <section className="pb-20">
       <div className="px-5 pt-6">
         <h2 className="font-display text-3xl font-bold tracking-tight">Workout Guide</h2>
         <p className="text-sm text-muted-foreground">Form, sets and tempo — done right.</p>
@@ -372,7 +372,7 @@ function FoodPage() {
   const [meal, setMeal] = useState(data.foods[0]);
   const pct = Math.round((data.user.caloriesLogged / data.user.calorieGoal) * 100);
   return (
-    <section className="pb-32">
+    <section className="pb-20">
       <div className="px-5 pt-6">
         <h2 className="font-display text-3xl font-bold tracking-tight">Calories</h2>
         <p className="text-sm text-muted-foreground">Snap food. Track macros.</p>
@@ -450,7 +450,7 @@ function TrainerPage() {
   }
 
   return (
-    <section className="flex h-[calc(100dvh-88px)] flex-col">
+    <section className="flex h-[calc(100dvh-64px)] flex-col pb-20">
       <div className="px-5 pt-6">
         <h2 className="font-display text-3xl font-bold tracking-tight">AI Trainer</h2>
         <p className="text-sm text-muted-foreground">Your 24/7 coach in the pocket.</p>
@@ -473,7 +473,7 @@ function TrainerPage() {
         ))}
       </div>
 
-      <div className="sticky bottom-24 mx-5 mb-3 flex items-center gap-2 rounded-full bg-[var(--surface-2)] p-1.5 pl-4">
+      <div className="sticky bottom-16 mx-5 mb-3 flex items-center gap-2 rounded-full bg-[var(--surface-2)] p-1.5 pl-4">
         <Sparkles className="h-4 w-4 text-[var(--neon)]" />
         <input
           value={msg}
@@ -495,7 +495,7 @@ function TrainerPage() {
 
 function RewardsPage() {
   return (
-    <section className="pb-32">
+    <section className="pb-20">
       <div className="px-5 pt-6">
         <h2 className="font-display text-3xl font-bold tracking-tight">Rewards</h2>
         <p className="text-sm text-muted-foreground">Earn coins. Unlock perks.</p>
@@ -569,7 +569,7 @@ function OwnerPage() {
   const revenue = data.payments.reduce((s, p) => s + p.amount, 0);
   const commission = data.payments.reduce((s, p) => s + p.commission, 0);
   return (
-    <section className="pb-32">
+    <section className="pb-20">
       <div className="px-5 pt-6">
         <h2 className="font-display text-3xl font-bold tracking-tight">Gym Owner</h2>
         <p className="text-sm text-muted-foreground">Members, payments, 25% commission.</p>
@@ -650,8 +650,8 @@ const tabs: { id: Tab; label: string; icon: typeof HomeIcon }[] = [
 
 function BottomNav({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
   return (
-    <nav className="fixed inset-x-0 bottom-3 z-50 mx-auto w-full max-w-[440px] px-3">
-      <div className="flex items-center justify-between rounded-full border border-white/10 bg-black/70 px-2 py-2 backdrop-blur-xl">
+    <nav className="fixed bottom-0 left-0 right-0 border-t border-white/10 bg-black/90 backdrop-blur-xl">
+      <div className="mx-auto flex max-w-[440px] items-center justify-between px-2 py-2">
         {tabs.map(({ id, label, icon: Icon }) => {
           const active = tab === id;
           return (
@@ -660,10 +660,10 @@ function BottomNav({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
               onClick={() => setTab(id)}
               className={
                 "flex flex-1 flex-col items-center gap-0.5 rounded-full py-1.5 text-[10px] font-medium transition " +
-                (active ? "bg-[var(--neon)] text-[var(--neon-foreground)]" : "text-muted-foreground")
+                (active ? "text-[var(--neon)]" : "text-muted-foreground hover:text-foreground")
               }
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-5 w-5" />
               {label}
             </button>
           );
