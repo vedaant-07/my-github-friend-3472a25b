@@ -658,12 +658,15 @@ function UpgradePlans() {
 }
 
 function OwnerPage() {
+  const { profile } = useSe7en();
   const revenue = data.payments.reduce((s, p) => s + p.amount, 0);
   const commission = data.payments.reduce((s, p) => s + p.commission, 0);
+  const code = profile?.ownerGymCode || "GYM25";
+  const gymName = profile?.ownerGymName || "Your Gym";
   return (
     <section className="pb-20">
       <div className="px-5 pt-6">
-        <h2 className="font-display text-3xl font-bold tracking-tight">Gym Owner</h2>
+        <h2 className="font-display text-3xl font-bold tracking-tight">{gymName}</h2>
         <p className="text-sm text-muted-foreground">Members, payments, 25% commission.</p>
       </div>
 
@@ -672,8 +675,8 @@ function OwnerPage() {
           <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-[var(--neon)]/20 blur-3xl" />
           <div className="relative flex items-start justify-between">
             <div>
-              <div className="text-[11px] uppercase tracking-widest text-[var(--neon)]">Referral code</div>
-              <div className="mt-1 font-display text-4xl font-bold tracking-tight">GYM25</div>
+              <div className="text-[11px] uppercase tracking-widest text-[var(--neon)]">Gym code</div>
+              <div className="mt-1 font-display text-4xl font-bold tracking-tight">{code}</div>
               <p className="mt-1 text-xs text-muted-foreground">Share to onboard members instantly.</p>
             </div>
             <button className="grid h-14 w-14 place-items-center rounded-2xl bg-black">
@@ -767,7 +770,29 @@ function BottomNav({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
 
 // ------------------------- root -------------------------
 function Index() {
+  return (
+    <Se7enProvider>
+      <Shell />
+    </Se7enProvider>
+  );
+}
+
+function Shell() {
+  const { ready, profile } = useSe7en();
   const [tab, setTab] = useState<Tab>("home");
+
+  if (!ready) {
+    return <main className="min-h-dvh bg-background" />;
+  }
+  if (!profile) {
+    return <Onboarding />;
+  }
+
+  // Owners land on the owner dashboard; members get the full member shell.
+  const isOwner = profile.role === "owner";
+  const initial: Tab = isOwner ? "owner" : tab;
+  const activeTab = isOwner ? "owner" : tab;
+
   const pages: Record<Tab, React.ReactNode> = {
     home: <HomePage setTab={setTab} />,
     guide: <GuidePage />,
@@ -776,12 +801,44 @@ function Index() {
     rewards: <RewardsPage />,
     owner: <OwnerPage />,
   };
+
+  const visibleTabs = isOwner
+    ? tabs.filter((t) => t.id === "owner" || t.id === "rewards" || t.id === "trainer")
+    : tabs.filter((t) => t.id !== "owner");
+
   return (
     <main className="min-h-dvh bg-background">
       <div className="mx-auto min-h-dvh max-w-[440px] bg-background">
-        {pages[tab]}
-        <BottomNav tab={tab} setTab={setTab} />
+        {pages[activeTab]}
+        <BottomNavCustom tabs={visibleTabs} tab={activeTab} setTab={setTab} />
       </div>
     </main>
+  );
+}
+
+function BottomNavCustom({
+  tabs: items, tab, setTab,
+}: { tabs: typeof tabs; tab: Tab; setTab: (t: Tab) => void }) {
+  return (
+    <nav className="fixed bottom-0 left-0 right-0 border-t border-white/10 bg-black/90 backdrop-blur-xl">
+      <div className="mx-auto flex max-w-[440px] items-center justify-between px-2 py-2">
+        {items.map(({ id, label, icon: Icon }) => {
+          const active = tab === id;
+          return (
+            <button
+              key={id}
+              onClick={() => setTab(id)}
+              className={
+                "flex flex-1 flex-col items-center gap-0.5 rounded-full py-1.5 text-[10px] font-medium transition " +
+                (active ? "text-[var(--neon)]" : "text-muted-foreground hover:text-foreground")
+              }
+            >
+              <Icon className="h-5 w-5" />
+              {label}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
   );
 }
