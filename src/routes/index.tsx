@@ -790,7 +790,7 @@ function Shell() {
 
   // Owners land on the owner dashboard; members get the full member shell.
   const isOwner = profile.role === "owner";
-  const initial: Tab = isOwner ? "owner" : tab;
+  
   const activeTab = isOwner ? "owner" : tab;
 
   const pages: Record<Tab, React.ReactNode> = {
